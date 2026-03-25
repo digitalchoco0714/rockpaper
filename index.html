@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>가위바위보 게임</title>
+<style>
+body { font-family: sans-serif; text-align: center; transition: 0.3s; }
+.dark { background:#111; color:#fff; }
+button { padding:10px 20px; margin:5px; font-size:16px; }
+.top-bar { position: absolute; top:10px; right:10px; }
+#result { font-size:24px; margin:20px; }
+#score { font-size:18px; }
+canvas { max-width:500px; margin-top:20px; }
+.confetti {
+ position: fixed;
+ width: 10px;
+ height: 10px;
+ background: red;
+ animation: fall 2s linear infinite;
+}
+@keyframes fall {
+ from { transform: translateY(-100px); }
+ to { transform: translateY(500px); }
+}
+</style>
+</head>
+<body>
+<div class="top-bar">
+<button onclick="toggleDark()">다크모드</button>
+<button onclick="toggleStats()">승률 보기</button>
+</div>
+
+<h1>가위 ✌️ 바위 ✊ 보 ✋</h1>
+
+<div>
+<button onclick="play('가위')">가위</button>
+<button onclick="play('바위')">바위</button>
+<button onclick="play('보')">보</button>
+</div>
+
+<div id="result"></div>
+<div id="score"></div>
+
+<table id="statsTable" border="1" style="margin:20px auto; display:none;">
+<tr><th>게임</th><th>결과</th></tr>
+</table>
+
+<canvas id="chart"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let userScore = 0;
+let compScore = 0;
+let round = 0;
+let history = [];
+
+function play(user) {
+ if(userScore === 3 || compScore === 3) return;
+
+ const choices = ['가위','바위','보'];
+ const comp = choices[Math.floor(Math.random()*3)];
+ let result = '';
+
+ if(user === comp) result = '무승부';
+ else if((user==='가위'&&comp==='보')||(user==='바위'&&comp==='가위')||(user==='보'&&comp==='바위')){
+  result = '승리'; userScore++;
+ } else {
+  result = '패배'; compScore++;
+ }
+
+ round++;
+ history.push(result);
+
+ document.getElementById('result').innerText = `당신:${user} vs 컴:${comp} → ${result}`;
+ document.getElementById('score').innerText = `점수: ${userScore} : ${compScore}`;
+
+ updateTable(round, result);
+ updateChart();
+
+ if(userScore === 3 || compScore === 3){
+  endGame();
+ }
+}
+
+function endGame(){
+ if(userScore > compScore){
+  document.getElementById('result').innerText += '\n🎉 축하합니다! 승리!';
+  confettiEffect();
+ } else {
+  document.getElementById('result').innerText += '\n😢 아쉽네요! 다음엔 이길 수 있어요!';
+ }
+ setTimeout(resetGame, 3000);
+}
+
+function resetGame(){
+ userScore=0; compScore=0; round=0; history=[];
+ document.getElementById('statsTable').innerHTML='<tr><th>게임</th><th>결과</th></tr>';
+ updateChart();
+ document.getElementById('result').innerText='다시 시작!';
+ document.getElementById('score').innerText='0 : 0';
+}
+
+function toggleDark(){
+ document.body.classList.toggle('dark');
+}
+
+function toggleStats(){
+ const table = document.getElementById('statsTable');
+ table.style.display = table.style.display==='none' ? 'table':'none';
+}
+
+function updateTable(round, result){
+ const table = document.getElementById('statsTable');
+ const row = table.insertRow();
+ row.insertCell(0).innerText = round;
+ row.insertCell(1).innerText = result;
+}
+
+let chart;
+function updateChart(){
+ const data = history.map((r,i)=>{
+  if(r==='승리') return 1;
+  if(r==='패배') return -1;
+  return 0;
+ });
+
+ const ctx = document.getElementById('chart');
+ if(chart) chart.destroy();
+ chart = new Chart(ctx, {
+  type:'line',
+  data:{
+   labels: history.map((_,i)=>i+1),
+   datasets:[{ label:'승률 흐름', data:data }]
+  }
+ });
+}
+
+function confettiEffect(){
+ for(let i=0;i<30;i++){
+  const div = document.createElement('div');
+  div.className='confetti';
+  div.style.left=Math.random()*window.innerWidth+'px';
+  div.style.background=`hsl(${Math.random()*360},100%,50%)`;
+  document.body.appendChild(div);
+  setTimeout(()=>div.remove(),2000);
+ }
+}
+</script>
+</body>
+</html>
